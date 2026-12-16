@@ -76,7 +76,8 @@ class CartService {
     this.notify();
 
     try {
-      await requestAPI(`/cart/item/${item.cartItemId}/increase`, { method: "PUT" }, true);
+      //Added by Sumit K || 2026-12-16 || Scope cart changes to guest
+      await requestAPI(`/cart/item/${item.cartItemId}/increase?guestId=${encodeURIComponent(this.getGuestId())}`, { method: "PUT" }, true);
     } catch (err) {
       this.items = originalItems; // Revert on fail
       this.notify();
@@ -100,7 +101,7 @@ class CartService {
     this.notify();
 
     try {
-      await requestAPI(`/cart/item/${item.cartItemId}/decrease`, { method: "PUT" }, true);
+      await requestAPI(`/cart/item/${item.cartItemId}/decrease?guestId=${encodeURIComponent(this.getGuestId())}`, { method: "PUT" }, true);
     } catch (err) {
       this.items = originalItems;
       this.notify();
@@ -115,8 +116,7 @@ class CartService {
   this.notify();
 
   try {
-    // Backend route: DELETE /api/cart/item/{cartItemId} — guestId ki zaroorat nahi hai
-    await requestAPI(`/cart/item/${cartItemId}`, { method: "DELETE" }, true);
+    await requestAPI(`/cart/item/${cartItemId}?guestId=${encodeURIComponent(this.getGuestId())}`, { method: "DELETE" }, true);
   } catch (err) {
     this.items = originalItems;
     this.notify();

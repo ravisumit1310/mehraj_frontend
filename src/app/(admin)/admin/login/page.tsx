@@ -1,10 +1,11 @@
 "use client";
+//Added by Sumit K || 2026-12-06 || Access and SEO update
 
 import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ShieldCheck, Eye, EyeOff, Loader2, Mail, Lock } from "lucide-react";
-import { requestAPI } from "@/src/lib/api-client";
+import { ApiError, requestAPI } from "@/src/lib/api-client";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -16,11 +17,10 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Already signed in? Skip the login screen entirely.
   useEffect(() => {
-    if (localStorage.getItem("admin_token")) {
-      router.replace("/admin/dashboard");
-    }
+    requestAPI<{ allowedPages: string[] }>("/auth/me")
+      .then(user => router.replace(user.allowedPages.includes("/admin/dashboard") ? "/admin/dashboard" : user.allowedPages[0] || "/"))
+      .catch(() => {});
   }, [router]);
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function AdminLoginPage() {
       setLoading(true);
       setError("");
 
-      const response = await requestAPI<{ token: string; email?: string }>("/admin/login", {
+      const response = await requestAPI<{ email: string; allowedPages: string[] }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({
           email: email.trim(),
@@ -69,16 +69,18 @@ export default function AdminLoginPage() {
         }),
       });
 
-      if (response?.token) {
-        localStorage.setItem("admin_token", response.token);
-        localStorage.setItem("admin_email", response.email || email.trim());
-        router.push("/admin/dashboard");
+      if (response?.email) {
+        localStorage.removeItem("admin_token");
+        localStorage.removeItem("admin_email");
+        router.push(response.allowedPages.includes("/admin/dashboard") ? "/admin/dashboard" : response.allowedPages[0] || "/");
       } else {
         setError("Something went wrong signing you in. Please try again.");
       }
     } catch (err) {
       console.error("Admin login failed:", err);
-      setError("Incorrect email or password. Please try again.");
+      setError(err instanceof ApiError && err.status === 403
+        ? "Your account has no access group. Contact an administrator."
+        : "Incorrect email or password. Please try again.");
     } finally {
       setLoading(false);
     }

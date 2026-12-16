@@ -1,0 +1,20 @@
+[Unit]
+Description=Mehraaj Next.js Frontend
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/mehraaj-frontend/current
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Environment=PORT=3000
+EnvironmentFile=-/etc/mehraaj-frontend.env
+ExecStart=/usr/bin/node /var/www/mehraaj-frontend/current/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -1,4 +1,5 @@
 "use client";
+//Added by Sumit K || 2026-12-06 || Access and SEO update
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -9,14 +10,16 @@ import {
   AlertOctagon, Layers, LogOut, Menu, X, ChevronLeft, ChevronRight, ShieldCheck,
   BookOpen,
   Newspaper,
-  Boxes,
+  Boxes, Users, Search,
   MessageSquare
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { requestAPI } from "@/src/lib/api-client";
 
 interface MenuItem {
   id: string;
   label: string;
-  icon: React.ComponentType<any>;
+  icon: LucideIcon;
   route: string;
 }
 
@@ -33,6 +36,8 @@ const menuItems: MenuItem[] = [
   { id: "inquiries",  label: "Inquiries",          icon: MessageSquare,   route: "/admin/inquiries" },
   { id: "journal",    label: "Journal",            icon: BookOpen,        route: "/admin/journal" },
   { id: "magazine",   label: "Magazine",           icon: Newspaper,       route: "/admin/magazine" },
+  { id: "access",     label: "Access",             icon: Users,           route: "/admin/access" },
+  { id: "seo",        label: "SEO metadata",       icon: Search,          route: "/admin/seo" },
 ];
 
 export default function AdminGlobalLayout({ children }: { children: React.ReactNode }) {
@@ -43,16 +48,18 @@ export default function AdminGlobalLayout({ children }: { children: React.ReactN
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [adminEmail, setAdminEmail] = useState<string>("admin@mehraj.com");
+  const [allowedPages, setAllowedPages] = useState<string[]>([]);
 
   const todayLabel = new Date().toLocaleDateString("en-IN", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      setAdminEmail(localStorage.getItem("admin_email") || "admin@mehraj.com");
-    }
-  }, []);
+    if (pathname === "/admin/login") return;
+    requestAPI<{ email: string; allowedPages: string[] }>("/auth/me")
+      .then(user => { setAdminEmail(user.email); setAllowedPages(user.allowedPages); })
+      .catch(() => router.replace("/admin/login"));
+  }, [pathname, router]);
 
   const adminInitials = adminEmail.split("@")[0].substring(0, 2).toUpperCase();
   const adminName = adminEmail.split("@")[0];
@@ -60,12 +67,15 @@ export default function AdminGlobalLayout({ children }: { children: React.ReactN
   const currentActiveMatch = menuItems.find((item) => pathname?.startsWith(item.route));
   const pageTitleDisplay = currentActiveMatch ? currentActiveMatch.label : "Admin Panel";
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (!confirm("Are you sure you want to log out?")) return;
+    await requestAPI("/auth/logout", { method: "POST" }, true).catch(() => {});
     localStorage.removeItem("admin_token");
     localStorage.removeItem("admin_email");
     router.push("/admin/login");
   };
+
+  const visibleMenu = menuItems.filter(item => allowedPages.includes(item.route));
 
   useEffect(() => {
     if (mobileSidebarOpen) {
@@ -108,13 +118,14 @@ export default function AdminGlobalLayout({ children }: { children: React.ReactN
           </div>
 
           <nav className="flex flex-col px-3 space-y-1.5" role="list">
-            {menuItems.map((item) => {
+            {visibleMenu.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.route;
               return (
                 <Link
                   key={item.id}
                   href={item.route}
+                  prefetch={false}
                   className={`flex items-center gap-3.5 h-11 transition-all duration-300 border relative group rounded-sm ${
                     sidebarCollapsed ? "justify-center px-0" : "px-4"
                   } ${
@@ -189,12 +200,13 @@ export default function AdminGlobalLayout({ children }: { children: React.ReactN
               </div>
 
               <nav className="flex flex-col space-y-2">
-                {menuItems.map((item) => {
+                {visibleMenu.map((item) => {
                   const Icon = item.icon;
                   return (
                     <Link
                       key={item.id}
                       href={item.route}
+                      prefetch={false}
                       onClick={() => setMobileSidebarOpen(false)}
                       className={`flex items-center gap-4 h-12 px-4 border text-[11px] font-medium uppercase tracking-wider rounded-sm ${
                         pathname === item.route
