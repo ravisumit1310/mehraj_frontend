@@ -1,3 +1,4 @@
+//Added by Sumit K || 2026-12-06 || Access and SEO update
 import type { Metadata } from "next";
 import { Inter, Cinzel } from "next/font/google";
 import "@/src/app/globals.css";
@@ -17,6 +18,7 @@ const cinzel = Cinzel({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mehraaj.com"),
   title: "MehRaj",
   description:
     "Premium Collection of Men's Wear.",

@@ -1,6 +1,7 @@
+//Added by Sumit K || 2026-12-06 || Access and SEO update
 // src/lib/api-client.ts
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://localhost:8000/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 export const IMAGE_BASE_URL = process.env.NEXT_PUBLIC_IMAGE_BASE_URL || 'http://localhost:8080';
 
 // ✅ Naya — status code aur response body dono carry karega
@@ -37,6 +38,7 @@ export async function requestAPI<T = any>(
     ...options,
     headers,
     cache: "no-store",
+    credentials: "same-origin",
   };
 
   const response = await fetch(`${API_URL}${endpoint}`, config);
